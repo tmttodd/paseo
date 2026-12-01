@@ -127,7 +127,7 @@ dependency type errors can be spurious. Apply the patches before running
 typecheck:
 
 ```sh
-PATH="$PWD/node_modules/.bin:$PATH" node scripts/postinstall-patches.mjs
+node scripts/postinstall-patches.mjs
 ```
 
 This is the difference between a red `npm run typecheck` and a green one in a

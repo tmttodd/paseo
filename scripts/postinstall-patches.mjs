@@ -69,6 +69,11 @@ const patchFiles = readdirSync("patches").filter((file) => file.endsWith(".patch
 
 const isWindows = process.platform === "win32";
 const cmd = isWindows ? "patch-package.cmd" : "patch-package";
+// `node scripts/postinstall-patches.mjs` does not put node_modules/.bin on PATH.
+// Resolve the repo-local bin explicitly; keep the bare name for the test that
+// exercises a missing binary.
+const localCmd = join(process.cwd(), "node_modules", ".bin", cmd);
+const command = existsSync(localCmd) ? localCmd : cmd;
 
 let failed = false;
 for (const [index, { nodeModulesPath, patchPrefix, cwd = "." }] of installedPackages.entries()) {
@@ -105,7 +110,7 @@ function applyPatches(cwd, files, index) {
 
   let result;
   try {
-    result = spawnSync(cmd, ["--patch-dir", relative(cwd, tempPatchDir), "--error-on-fail"], {
+    result = spawnSync(command, ["--patch-dir", relative(cwd, tempPatchDir), "--error-on-fail"], {
       cwd,
       shell: isWindows,
       stdio: "inherit",
