@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "tools/omp-surface/provider-seams.mjs",
+  "sourceDir": "packages/server/src/server/agent/providers/omp",
+  "sourceSha256": "025f0e0814067973ba0d080dd4352bb156d1c79e549359c14cbf4a500f408798",
+  "files": [
+    "advisor-message.ts",
+    "agent.ts",
+    "cli-runtime.ts",
+    "commands.ts",
+    "custom-message.ts",
+    "event-mapper.ts",
+    "history-hooks.ts",
+    "history.ts",
+    "host-tools.ts",
+    "map-omp-model.ts",
+    "mcp-bridge.ts",
+    "message-history.ts",
+    "protocol-session.ts",
+    "provider-config.ts",
+    "question-ui.ts",
+    "rpc-types.ts",
+    "rpc-ui-permission-mapper.ts",
+    "runtime.ts",
+    "session-descriptor.ts",
+    "subagent-card-tracker.ts",
+    "subagent-index.ts",
+    "subagent-title.ts",
+    "system-notice.ts",
+    "test-utils/fake-omp.ts",
+    "test-utils/omp-harness.ts",
+    "todo-mapper.ts",
+    "tool-call-detail.ts",
+    "tool-call-id.ts",
+    "tool-call-mapper.ts",
+    "usage-poller.ts"
+  ],
+  "invokedCommandCount": 19,
+  "unresolvedCalls": [],
+  "commands": {
+    "abort": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "branch": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "compact": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "get_available_commands": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "get_available_models": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "get_branch_messages": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "get_messages": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "get_session_stats": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "get_state": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "handoff": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "negotiate_protocol": {
+      "schema": false,
+      "invokedBy": ["protocol-session.ts"]
+    },
+    "prompt": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "set_auto_compaction": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "set_fast_mode": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "set_host_tools": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "set_model": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "set_subagent_subscription": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "set_thinking_level": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    },
+    "steer": {
+      "schema": true,
+      "invokedBy": ["cli-runtime.ts"]
+    }
+  },
+  "events": [
+    "agent_end",
+    "agent_start",
+    "auto_compaction_end",
+    "auto_compaction_start",
+    "auto_retry_end",
+    "auto_retry_start",
+    "available_commands_update",
+    "command_output",
+    "compaction_end",
+    "compaction_start",
+    "extension_ui_request",
+    "goal_updated",
+    "host_tool_call",
+    "host_tool_cancel",
+    "host_tool_update",
+    "message_end",
+    "message_start",
+    "message_update",
+    "model_changed",
+    "notice",
+    "process_exit",
+    "prompt_result",
+    "retry_fallback_applied",
+    "retry_fallback_succeeded",
+    "subagent_lifecycle",
+    "subagent_progress",
+    "todo_reminder",
+    "tool_execution_end",
+    "tool_execution_start",
+    "tool_execution_update",
+    "turn_start"
+  ],
+  "switchCases": [
+    "agent_end",
+    "agent_start",
+    "auto_compaction_end",
+    "auto_compaction_start",
+    "auto_retry_end",
+    "auto_retry_start",
+    "compaction_end",
+    "compaction_start",
+    "goal_updated",
+    "message_end",
+    "message_start",
+    "message_update",
+    "notice",
+    "retry_fallback_applied",
+    "retry_fallback_succeeded",
+    "tool_execution_end",
+    "tool_execution_start",
+    "tool_execution_update",
+    "turn_start"
+  ],
+  "cliFlags": [
+    "--append-system-prompt",
+    "--approval-mode",
+    "--mode",
+    "--model",
+    "--no-session",
+    "--plan",
+    "--session",
+    "--slow",
+    "--smol",
+    "--thinking",
+    "--version"
+  ],
+  "capabilities": {
+    "supportsStreaming": true,
+    "supportsSessionPersistence": true,
+    "supportsSessionListing": true,
+    "supportsDynamicModes": true,
+    "supportsMcpServers": true,
+    "supportsReasoningStream": true,
+    "supportsToolInvocations": true,
+    "supportsRewindConversation": true,
+    "supportsRewindFiles": false,
+    "supportsRewindBoth": false
+  }
+}
