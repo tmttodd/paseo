@@ -16,7 +16,7 @@ test(
       profile: process.env.OMP_PROFILE || undefined,
     });
 
-    assert.equal(snapshot.schemaVersion, 1);
+    assert.equal(snapshot.schemaVersion, 2);
     assert.match(snapshot.omp.version, /^\d+\.\d+\.\d+/);
     assert.equal(snapshot.omp.platform, process.platform);
     assert.match(snapshot.omp.binarySha256, /^[0-9a-f]{64}$/);
@@ -27,6 +27,7 @@ test(
     assert.equal(snapshot.commands.get_available_commands.ok, true);
     assert.ok(snapshot.observedEvents.includes("ready"));
     assert.ok(snapshot.observedEvents.includes("available_commands_update"));
+    assert.equal(snapshot.decoderProblems.count, 0);
     assert.ok(snapshot.models.count === null || snapshot.models.count >= 1);
     assert.ok(snapshot.availableCommands.count === null || snapshot.availableCommands.count >= 1);
   },

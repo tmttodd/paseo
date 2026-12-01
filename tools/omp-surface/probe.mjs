@@ -198,7 +198,7 @@ export async function probeOmp(options = {}) {
     const { commands, modelsCount, availableCommandsCount } = await probeCommands(client);
 
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       probe: { name: "paseo-omp-surface", version: PROBE_VERSION },
       omp: {
         command,
@@ -215,6 +215,10 @@ export async function probeOmp(options = {}) {
       },
       commands,
       observedEvents: observedEventTypes(client.frames),
+      decoderProblems: {
+        count: client.problems.length,
+        types: [...new Set(client.problems.map((entry) => entry.problem))].sort(),
+      },
       models: { count: modelsCount },
       availableCommands: { count: availableCommandsCount },
     };

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "probe": {
     "name": "paseo-omp-surface",
     "version": "0.1.0"
@@ -90,10 +90,7 @@
     "ready": {
       "type": "ready",
       "protocolVersion": 1,
-      "supportedProtocolVersions": [
-        1,
-        2
-      ],
+      "supportedProtocolVersions": [1, 2],
       "maxFrameBytes": 1048576,
       "maxReassembledFrameBytes": 67108864,
       "supportsBashExcludeFromContext": true
@@ -218,9 +215,7 @@
       "speculative": false,
       "dataShape": {
         "type": "object",
-        "keys": [
-          "models"
-        ],
+        "keys": ["models"],
         "fields": {
           "models": {
             "type": "array"
@@ -233,9 +228,7 @@
       "speculative": false,
       "dataShape": {
         "type": "object",
-        "keys": [
-          "commands"
-        ],
+        "keys": ["commands"],
         "fields": {
           "commands": {
             "type": "array"
@@ -299,9 +292,7 @@
       "speculative": false,
       "dataShape": {
         "type": "object",
-        "keys": [
-          "messages"
-        ],
+        "keys": ["messages"],
         "fields": {
           "messages": {
             "type": "array"
@@ -314,9 +305,7 @@
       "speculative": false,
       "dataShape": {
         "type": "object",
-        "keys": [
-          "messages"
-        ],
+        "keys": ["messages"],
         "fields": {
           "messages": {
             "type": "array"
@@ -327,19 +316,14 @@
     "set_auto_compaction": {
       "ok": true,
       "speculative": false,
-      "dataShape": {
-        "type": "undefined"
-      }
+      "dataShape": "any"
     },
     "set_fast_mode": {
       "ok": true,
       "speculative": false,
       "dataShape": {
         "type": "object",
-        "keys": [
-          "active",
-          "enabled"
-        ],
+        "keys": ["active", "enabled"],
         "fields": {
           "active": {
             "type": "boolean"
@@ -353,18 +337,14 @@
     "set_thinking_level": {
       "ok": true,
       "speculative": false,
-      "dataShape": {
-        "type": "undefined"
-      }
+      "dataShape": "any"
     },
     "set_host_tools": {
       "ok": true,
       "speculative": false,
       "dataShape": {
         "type": "object",
-        "keys": [
-          "toolNames"
-        ],
+        "keys": ["toolNames"],
         "fields": {
           "toolNames": {
             "type": "array"
@@ -377,9 +357,7 @@
       "speculative": false,
       "dataShape": {
         "type": "object",
-        "keys": [
-          "level"
-        ],
+        "keys": ["level"],
         "fields": {
           "level": {
             "type": "string"
@@ -392,10 +370,7 @@
       "speculative": true,
       "dataShape": {
         "type": "object",
-        "keys": [
-          "held",
-          "unknown"
-        ],
+        "keys": ["held", "unknown"],
         "fields": {
           "held": {
             "type": "array"
@@ -411,10 +386,7 @@
       "speculative": true,
       "dataShape": {
         "type": "object",
-        "keys": [
-          "leafId",
-          "tree"
-        ],
+        "keys": ["leafId", "tree"],
         "fields": {
           "leafId": {
             "type": "string"
@@ -430,10 +402,7 @@
       "speculative": true,
       "dataShape": {
         "type": "object",
-        "keys": [
-          "entries",
-          "leafId"
-        ],
+        "keys": ["entries", "leafId"],
         "fields": {
           "entries": {
             "type": "array"
@@ -449,11 +418,7 @@
       "speculative": true,
       "dataShape": {
         "type": "object",
-        "keys": [
-          "recent",
-          "rows",
-          "total"
-        ],
+        "keys": ["recent", "rows", "total"],
         "fields": {
           "recent": {
             "type": "number"
@@ -472,9 +437,7 @@
       "speculative": true,
       "dataShape": {
         "type": "object",
-        "keys": [
-          "levels"
-        ],
+        "keys": ["levels"],
         "fields": {
           "levels": {
             "type": "array"
@@ -487,10 +450,7 @@
       "speculative": true,
       "dataShape": {
         "type": "object",
-        "keys": [
-          "events",
-          "messageUpdates"
-        ],
+        "keys": ["events", "messageUpdates"],
         "fields": {
           "events": {
             "type": "array"
@@ -510,6 +470,10 @@
     "response",
     "thinking_level_changed"
   ],
+  "decoderProblems": {
+    "count": 0,
+    "types": []
+  },
   "models": {
     "count": 11
   },

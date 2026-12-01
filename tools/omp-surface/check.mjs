@@ -104,6 +104,7 @@ async function main() {
           omp: result.diff.omp,
           breaking: result.diff.breaking,
           warnings: result.diff.warnings,
+          decoderProblems: result.diff.decoderProblems,
           seam: {
             sourceSha256: result.seam.sourceSha256,
             invokedCommandCount: result.seam.invokedCommandCount,

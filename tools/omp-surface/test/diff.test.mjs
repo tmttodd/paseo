@@ -4,7 +4,7 @@ import { diffSnapshots } from "../diff.mjs";
 
 function snapshot(overrides = {}) {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     omp: { version: "19.4.0", ...overrides.omp },
     cli: { flags: ["mode", "model", "session", "no-session"], ...overrides.cli },
     handshake: {
@@ -54,6 +54,7 @@ function snapshot(overrides = {}) {
       ...overrides.commands,
     },
     observedEvents: overrides.observedEvents ?? ["ready", "extension_ui_request", "model_changed"],
+    decoderProblems: overrides.decoderProblems ?? { count: 0, types: [] },
     models: { count: 4, ...overrides.models },
     availableCommands: { count: 12, ...overrides.availableCommands },
   };
@@ -210,6 +211,37 @@ test("a seam event disappearing is breaking", () => {
     diff.breaking.some((line) => line.includes("model_changed")),
     true,
   );
+});
+
+test("an ambient extension event disappearing is a warning", () => {
+  const withNotice = { ...seam, events: [...seam.events, "notice"] };
+  const prev = snapshot({
+    observedEvents: ["ready", "extension_ui_request", "model_changed", "notice"],
+  });
+  const next = snapshot({
+    observedEvents: ["ready", "extension_ui_request", "model_changed"],
+  });
+  const diff = diffSnapshots(prev, next, withNotice);
+  assert.equal(diff.breaking.length, 0);
+  assert.deepEqual(diff.seam.ambientEvents, ["notice"]);
+  assert.equal(
+    diff.warnings.some((line) => line.includes("ambient extension event")),
+    true,
+  );
+});
+
+test("a decoder problem is breaking", () => {
+  const next = snapshot({ decoderProblems: { count: 1, types: ["invalid-chunk"] } });
+  const diff = diffSnapshots(snapshot(), next, seam);
+  assert.equal(
+    diff.breaking.some((line) => line.includes("frame decoder reported")),
+    true,
+  );
+});
+
+test("a snapshot schema version mismatch is rejected", () => {
+  const next = { ...snapshot(), schemaVersion: 3 };
+  assert.throws(() => diffSnapshots(snapshot(), next, seam), /schemaVersion mismatch/i);
 });
 
 test("a seam CLI flag disappearing is breaking", () => {

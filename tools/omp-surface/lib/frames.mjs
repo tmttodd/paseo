@@ -194,6 +194,7 @@ export class JsonlRpcClient {
     });
     this.child.stdout.setEncoding("utf8");
     this.child.stdout.on("data", (chunk) => this.decoder.write(chunk));
+    this.child.stdin.on("error", (error) => this.failAll(error));
     this.child.stderr.setEncoding("utf8");
     this.child.stderr.on("data", (chunk) => {
       this.stderr += chunk;

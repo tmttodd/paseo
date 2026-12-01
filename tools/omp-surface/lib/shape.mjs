@@ -9,7 +9,7 @@ const MAX_KEYS = 96;
  * state can be absent on a fresh session.
  */
 export function shape(value) {
-  if (value === null) return "null";
+  if (value === null || value === undefined) return "any";
   if (Array.isArray(value)) return { type: "array" };
   if (typeof value !== "object") return { type: typeof value };
   const keys = Object.keys(value).sort();

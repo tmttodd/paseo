@@ -6,6 +6,10 @@ import { sameShape } from "./lib/shape.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
+// These frames depend on installed host extensions, not only on OMP's core
+// protocol. A missing one is a warning; a missing core agent event is breaking.
+const AMBIENT_EVENTS = new Set(["available_commands_update", "extension_ui_request", "notice"]);
+
 function byName(items) {
   return [...new Set(items)].sort();
 }
@@ -29,6 +33,9 @@ function keyDiff(before, after) {
 }
 
 function shapeDiff(before, after) {
+  if (before === "any" || after === "any") {
+    return { changed: false, addedKeys: [], removedKeys: [], typeChanges: [] };
+  }
   if (!before || !after || before.type !== "object" || after.type !== "object") {
     const changed = !sameShape(before, after);
     return {
@@ -166,12 +173,34 @@ function seamCommandEntries(seam) {
   );
 }
 
+function assertSnapshotSchema(prev, next) {
+  if (prev.schemaVersion !== next.schemaVersion) {
+    throw new Error(
+      `Snapshot schemaVersion mismatch: ${prev.schemaVersion} vs ${next.schemaVersion}; regenerate the baseline with probe.mjs`,
+    );
+  }
+}
+
 function assertSeam(seam) {
   if (seam && seamCommandEntries(seam).length === 0) {
     throw new Error(
       "Seam has no invoked commands; breaking-change classification would be vacuous",
     );
   }
+}
+
+function diffDecoderProblems(prev, next, breaking, warnings) {
+  const before = prev.decoderProblems ?? { count: 0, types: [] };
+  const after = next.decoderProblems ?? { count: 0, types: [] };
+  const changed = JSON.stringify(before) !== JSON.stringify(after);
+  if (after.count > before.count) {
+    breaking.push(
+      `frame decoder reported ${after.count} problem(s): ${after.types.join(", ") || "unknown"}`,
+    );
+  } else if (changed && after.count > 0) {
+    warnings.push(`frame decoder problem set changed: ${after.types.join(", ") || "unknown"}`);
+  }
+  return { before, after, changed };
 }
 
 function classifySeamCommands({ prevCommands, nextCommands, seam, breaking, warnings }) {
@@ -228,16 +257,19 @@ function classifySeamCommands({ prevCommands, nextCommands, seam, breaking, warn
   return { missingCommands, erroredCommands, shapeTypeChanges, shapeKeyChanges, unprobedCommands };
 }
 
-function classifySeamEvents({ prev, next, seam, breaking }) {
+function classifySeamEvents({ prev, next, seam, breaking, warnings }) {
   const before = new Set(prev.observedEvents ?? []);
   const after = new Set(next.observedEvents ?? []);
-  const missingEvents = (seam?.events ?? []).filter(
-    (event) => before.has(event) && !after.has(event),
-  );
+  const missingAll = (seam?.events ?? []).filter((event) => before.has(event) && !after.has(event));
+  const missingEvents = missingAll.filter((event) => !AMBIENT_EVENTS.has(event));
+  const ambientEvents = missingAll.filter((event) => AMBIENT_EVENTS.has(event));
   for (const event of missingEvents) {
     breaking.push(`event \`${event}\` disappeared from the observed frame stream`);
   }
-  return missingEvents;
+  for (const event of ambientEvents) {
+    warnings.push(`ambient extension event \`${event}\` was not observed`);
+  }
+  return { missingEvents, ambientEvents };
 }
 
 function classifySeamFlags({ beforeFlags, afterFlags, seam, breaking }) {
@@ -284,6 +316,7 @@ function classifyHandshake({ before, after, breaking, warnings }) {
  * because OMP state fields are optional.
  */
 export function diffSnapshots(prev, next, seam = null) {
+  assertSnapshotSchema(prev, next);
   assertSeam(seam);
 
   const prevCommands = prev.commands ?? {};
@@ -297,9 +330,9 @@ export function diffSnapshots(prev, next, seam = null) {
     prev.availableCommands?.count,
     next.availableCommands?.count,
   );
-
   const breaking = [];
   const warnings = collectWarnings(commands, events);
+  const decoderProblems = diffDecoderProblems(prev, next, breaking, warnings);
 
   const seamCommandResult = classifySeamCommands({
     prevCommands,
@@ -308,7 +341,7 @@ export function diffSnapshots(prev, next, seam = null) {
     breaking,
     warnings,
   });
-  const seamMissingEvents = classifySeamEvents({ prev, next, seam, breaking });
+  const seamEvents = classifySeamEvents({ prev, next, seam, breaking, warnings });
   const seamRemovedFlags = classifySeamFlags({
     beforeFlags: flags.set.before,
     afterFlags: flags.set.after,
@@ -318,7 +351,7 @@ export function diffSnapshots(prev, next, seam = null) {
   classifyHandshake({ before: handshake.before, after: handshake.after, breaking, warnings });
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     omp: {
       before: prev.omp?.version ?? null,
       after: next.omp?.version ?? null,
@@ -330,10 +363,12 @@ export function diffSnapshots(prev, next, seam = null) {
     handshake,
     models,
     availableCommands,
+    decoderProblems,
     seam: {
       ...seamCommandResult,
       sourceSha256: seam?.sourceSha256 ?? null,
-      missingEvents: seamMissingEvents,
+      missingEvents: seamEvents.missingEvents,
+      ambientEvents: seamEvents.ambientEvents,
       removedCliFlags: seamRemovedFlags,
       commandCount: seamCommandEntries(seam).length,
       probedCommandCount: Object.keys(seam?.commands ?? {}).filter(

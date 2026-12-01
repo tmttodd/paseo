@@ -53,3 +53,8 @@ test("shape distinguishes a changed top-level field type", () => {
 test("shape distinguishes an object from an array at the root", () => {
   assert.equal(sameShape(shape({ a: 1 }), shape([1])), false);
 });
+
+test("shape wildcards a null or undefined root", () => {
+  assert.equal(shape(null), "any");
+  assert.equal(shape(undefined), "any");
+});
