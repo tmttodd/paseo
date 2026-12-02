@@ -1,0 +1,78 @@
+name: OMP release probe
+
+# Stage 1 of the OMP loop migration: run the same contract probe CI uses on
+# every OMP provider change against an explicit release candidate, without a
+# second unattended watcher. This is a manual lane only; detection and PR
+# proposal remain with the DSH CronJob until the conductor graph is proven.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "OMP npm version or dist-tag (for example 19.4.1 or latest)"
+        required: true
+        default: latest
+        type: string
+
+permissions:
+  contents: read
+
+# One probe per requested version at a time; a repeated dispatch waits rather
+# than racing a second snapshot write.
+concurrency:
+  group: omp-release-probe-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    name: OMP release contract probe
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install OMP candidate
+        env:
+          OMP_VERSION: ${{ inputs.version }}
+        run: bun add --global "@oh-my-pi/pi-coding-agent@${OMP_VERSION}"
+
+      - name: Verify OMP
+        run: omp --version
+
+      - name: Configure a clean OMP model for the probe
+        run: |
+          mkdir -p "$HOME/.omp/agent"
+          cp tools/omp-surface/fixtures/ci-config.yml "$HOME/.omp/agent/config.yml"
+          cp tools/omp-surface/fixtures/ci-models.yml "$HOME/.omp/agent/models.yml"
+
+      - name: Run OMP surface unit tests
+        run: node --test tools/omp-surface/test/*.test.mjs
+
+      - name: Probe release against the committed baseline
+        id: probe
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          node tools/omp-surface/check.mjs \
+            --omp "$(command -v omp)" \
+            --out "$RUNNER_TEMP/surface-candidate.json" \
+            --json | tee "$RUNNER_TEMP/probe-report.json"
+
+      - name: Upload probe evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: omp-surface-candidate-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/surface-candidate.json
+            ${{ runner.temp }}/probe-report.json
+          if-no-files-found: warn
+
+      - name: Fail when the seam changed
+        if: steps.probe.outcome == 'failure'
+        run: |
+          echo "OMP ${{ inputs.version }} changed a provider seam; see the probe-report artifact." >&2
+          exit 1
