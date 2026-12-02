@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedBy": "tools/omp-surface/provider-seams.mjs",
   "sourceDir": "packages/server/src/server/agent/providers/omp",
-  "sourceSha256": "d5c061dee3e8ebb74534fc3f9355d4750f6e2c5e3384ebc6c7913ef7242e0521",
+  "sourceSha256": "6778fc9620cf8c5971d912063205428d0d6c4e7a529c0edae70a9f072ccbf598",
   "files": [
     "advisor-message.ts",
     "agent.ts",

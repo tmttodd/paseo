@@ -148,6 +148,26 @@ describe("OMP CLI runtime", () => {
     expect(spawns).toBe(0);
   });
 
+  test("rejects an already-aborted start before spawning a session", async () => {
+    let spawns = 0;
+    const runtime = new OmpCliRuntime({
+      logger: pino({ level: "silent" }),
+      command: ["omp"],
+      commandsRpcName: "get_available_commands",
+      versionProbe: async () => "omp/19.4.1",
+      spawnProcess: () => {
+        spawns += 1;
+        return createOmpChild();
+      },
+    });
+    const signal = AbortSignal.abort(new Error("startup cancelled"));
+
+    await expect(runtime.startSession({ cwd: "/workspace/project", signal })).rejects.toThrow(
+      "startup cancelled",
+    );
+    expect(spawns).toBe(0);
+  });
+
   test("redacts the launch environment when the session is serialized for diagnostics", async () => {
     const child = createOmpChild();
     const session = await createRuntime(child).startSession({
@@ -157,6 +177,7 @@ describe("OMP CLI runtime", () => {
 
     expect(session.environment.HINDSIGHT_API_TOKEN).toBe("test-secret");
     expect(JSON.stringify(session)).not.toContain("test-secret");
+    expect(Object.keys(session)).not.toContain("launchEnvironment");
     await session.close();
   });
 

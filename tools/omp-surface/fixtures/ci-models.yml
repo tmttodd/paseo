@@ -1,0 +1,9 @@
+providers:
+  ci:
+    baseUrl: http://127.0.0.1:9/v1
+    api: openai-completions
+    auth: none
+    models:
+      - id: ci-model
+        name: CI Model
+        reasoning: true

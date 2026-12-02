@@ -114,6 +114,18 @@ test("scanner keeps schema-only commands visible but not invoked", () => {
   assert.equal(seam.commands.get_messages.schema, true);
 });
 
+test("scanner resolves a private commands field", () => {
+  const seam = scanProviderTexts({
+    ...fixture,
+    "cli-runtime.ts": `${COMMANDS_CONST}
+await this.request({ type: this.#commandsRpcName });
+`,
+  });
+  assert.deepEqual(seam.commands.get_available_commands.invokedBy, ["cli-runtime.ts"]);
+  assert.equal(seam.unresolvedCalls.length, 0);
+  assert.equal(seam.invokedCommandCount, 1);
+});
+
 test("scanner includes a call-site command even when the schema lags", () => {
   const seam = scanProviderTexts({
     ...fixture,

@@ -121,7 +121,7 @@ export function scanProviderTexts(fileMap) {
         addInvocation(objectForm[1], file);
         continue;
       }
-      const dynamicForm = tail.match(/^\s*\{[^}]{0,500}?\btype:\s*this\.([A-Za-z0-9_]+)/);
+      const dynamicForm = tail.match(/^\s*\{[^}]{0,500}?\btype:\s*this\.#?([A-Za-z0-9_]+)/);
       if (dynamicForm) {
         const prop = dynamicForm[1];
         const constName = `DEFAULT_${prop.replace(/[A-Z]/g, (char) => `_${char}`).toUpperCase()}`;

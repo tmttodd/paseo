@@ -329,6 +329,12 @@ jobs:
       - name: Run OMP surface tests
         run: node --test tools/omp-surface/test
 
+      - name: Configure a clean OMP model for the probe
+        run: |
+          mkdir -p "$HOME/.omp/agent"
+          cp tools/omp-surface/fixtures/ci-config.yml "$HOME/.omp/agent/config.yml"
+          cp tools/omp-surface/fixtures/ci-models.yml "$HOME/.omp/agent/models.yml"
+
       - name: Probe installed OMP against the baseline
         run: node tools/omp-surface/check.mjs --omp "$(command -v omp)"
 
