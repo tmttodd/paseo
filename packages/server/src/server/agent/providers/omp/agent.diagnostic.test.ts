@@ -5,7 +5,12 @@ import path from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { createTestLogger } from "../../../../test-utils/test-logger.js";
-import { formatOmpVersionSupport, OmpAgentClient, resolveOmpDiagnosticPaths } from "./agent.js";
+import {
+  assertSupportedOmpVersion,
+  formatOmpVersionSupport,
+  OmpAgentClient,
+  resolveOmpDiagnosticPaths,
+} from "./agent.js";
 
 const tempDirs: string[] = [];
 
@@ -20,6 +25,17 @@ describe("OMP diagnostics", () => {
     ["oh-my-pi v17.0.0", "17.0.0 (supported; minimum 16.3.9)"],
   ])("classifies installed version %s", (output, expected) => {
     expect(formatOmpVersionSupport(output)).toBe(expected);
+  });
+
+  test("rejects unsupported and unreadable versions", () => {
+    expect(() => assertSupportedOmpVersion("omp 16.3.8")).toThrow(
+      "OMP 16.3.8 is unsupported; upgrade to 16.3.9 or newer.",
+    );
+    expect(() => assertSupportedOmpVersion("not a version")).toThrow(
+      "Could not determine OMP version; minimum 16.3.9",
+    );
+    expect(() => assertSupportedOmpVersion("omp 16.3.9")).not.toThrow();
+    expect(() => assertSupportedOmpVersion("omp 19.4.1")).not.toThrow();
   });
 
   test("follows OMP 16.3.9 profile, agent override, and XDG path precedence", async () => {

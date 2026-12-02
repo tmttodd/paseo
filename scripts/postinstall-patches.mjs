@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // In CI we often install a single workspace (e.g. server/relay/website). Only apply patches
 // when the patched dependency is actually present.
@@ -69,6 +70,12 @@ const patchFiles = readdirSync("patches").filter((file) => file.endsWith(".patch
 
 const isWindows = process.platform === "win32";
 const cmd = isWindows ? "patch-package.cmd" : "patch-package";
+// `node scripts/postinstall-patches.mjs` does not put node_modules/.bin on PATH.
+// Resolve the bin beside this script's repo root first; keep the bare name as
+// the fallback for a checkout without a local install.
+const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
+const localCmd = join(repoRoot, "node_modules", ".bin", cmd);
+const command = existsSync(localCmd) ? localCmd : cmd;
 
 let failed = false;
 for (const [index, { nodeModulesPath, patchPrefix, cwd = "." }] of installedPackages.entries()) {
@@ -105,7 +112,7 @@ function applyPatches(cwd, files, index) {
 
   let result;
   try {
-    result = spawnSync(cmd, ["--patch-dir", relative(cwd, tempPatchDir), "--error-on-fail"], {
+    result = spawnSync(command, ["--patch-dir", relative(cwd, tempPatchDir), "--error-on-fail"], {
       cwd,
       shell: isWindows,
       stdio: "inherit",

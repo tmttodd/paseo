@@ -358,6 +358,7 @@ export class OmpHarness {
     input: string,
     error: string,
     order: "result after ack" | "result before ack",
+    settle?: () => void,
   ): Promise<unknown> {
     const session = this.requireSession();
     const runtime = this.omp.latestSession();
@@ -376,6 +377,7 @@ export class OmpHarness {
     await promptStarted;
     await waitForImmediate();
     if (order === "result after ack") runtime.emit(rejection);
+    settle?.();
     return await run;
   }
 

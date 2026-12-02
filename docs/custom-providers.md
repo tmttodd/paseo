@@ -406,7 +406,7 @@ OMP ships as a first-class built-in provider option. It is disabled by default; 
 }
 ```
 
-Custom OMP profiles should extend `omp`. They inherit the OMP adapter's `rpc-ui` approvals, native Paseo host tools, provider-managed subagents, and import behavior:
+Custom OMP profiles should extend `omp`. They inherit the OMP adapter's `rpc-ui` approvals, native Paseo host tools, provider-managed subagents, and import behavior. `disallowedTools` for OMP uses OMP's own tool names (`bash`, `edit`, `write`), not Claude's capitalized names; a case-mismatched entry silently does nothing:
 
 ```json
 {

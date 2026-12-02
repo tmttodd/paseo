@@ -89,15 +89,22 @@ export interface OmpRuntime {
   startSession(input: OmpStartSessionInput): Promise<OmpRuntimeSession>;
 }
 
+export function resolveOmpCommand(
+  command: [string, ...string[]],
+  runtimeSettings?: ProviderRuntimeSettings,
+): [string, ...string[]] {
+  const configured = runtimeSettings?.command;
+  return configured?.mode === "replace" && configured.argv[0]
+    ? (configured.argv as [string, ...string[]])
+    : command;
+}
+
 export function buildOmpLaunch(input: {
   command: [string, ...string[]];
   runtimeSettings?: ProviderRuntimeSettings;
   session: OmpStartSessionInput;
 }): OmpRuntimeLaunch {
-  const command =
-    input.runtimeSettings?.command?.mode === "replace" && input.runtimeSettings.command.argv[0]
-      ? input.runtimeSettings.command.argv
-      : input.command;
+  const command = resolveOmpCommand(input.command, input.runtimeSettings);
   const argv = [...command];
 
   const protocolMode = input.session.protocolMode ?? "rpc";

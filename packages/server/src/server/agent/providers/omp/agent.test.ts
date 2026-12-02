@@ -590,6 +590,20 @@ describe("OMP agent client and session", () => {
     );
   });
 
+  test("publishes an extension thinking level change instead of dropping it", async () => {
+    const omp = new OmpHarness();
+    await omp.start({ thinkingOptionId: "medium" });
+    const runtime = omp.runtime();
+    runtime.state = { ...runtime.state, thinkingLevel: "max" };
+    runtime.emit({ type: "thinking_level_changed", level: "max" });
+
+    expect(omp.eventTypes()).toContain("thinking_option_changed");
+    expect(await omp.requireSession().getRuntimeInfo()).toMatchObject({
+      thinkingOptionId: "max",
+    });
+    expect(omp.requireSession().describePersistence()?.metadata?.thinkingOptionId).toBe("max");
+  });
+
   test("shows OMP's fallback model without persisting it as the selected model", async () => {
     const omp = new OmpHarness();
     await omp.start({ model: "openrouter/google/gemini-3.8-flash" });
@@ -994,7 +1008,8 @@ describe("OMP agent client and session", () => {
   test.each(["result after ack", "result before ack"] as const)(
     "fails a prompt OMP rejects before its agent runs (%s)",
     async (order) => {
-      const omp = new OmpHarness();
+      const scheduler = new ManualNoTurnScheduler();
+      const omp = new OmpHarness({ noTurnScheduler: scheduler });
       await omp.start();
 
       await expect(
@@ -1002,6 +1017,7 @@ describe("OMP agent client and session", () => {
           "Reply with ok.",
           "No API key found for anthropic.",
           order,
+          () => scheduler.settle(),
         ),
       ).rejects.toThrow("No API key found for anthropic.");
       expect(omp.turnFailures()).toEqual(["No API key found for anthropic."]);
@@ -1178,6 +1194,45 @@ describe("OMP agent client and session", () => {
       { type: "notification", level: "info", message: "Done" },
     ]);
     expect(omp.timeline().filter((item) => item.type === "assistant_message")).toEqual([]);
+  });
+
+  test("ignores one-way ambient extension UI methods without responding", async () => {
+    const omp = new OmpHarness();
+    await omp.start();
+
+    for (const method of [
+      "setStatus",
+      "setWidget",
+      "setTitle",
+      "setEditorComponent",
+      "set_editor_text",
+    ]) {
+      omp.emit({
+        type: "extension_ui_request",
+        id: `ambient-${method}`,
+        method,
+        message: "ambient",
+      });
+    }
+
+    expect(omp.pendingPermissions()).toEqual([]);
+    expect(omp.extensionUiResponses()).toEqual([]);
+    expect(omp.runtime().canceledExtensionUiRequests).toEqual([]);
+  });
+
+  test("cancels unsupported extension UI dialogs instead of leaving OMP waiting", async () => {
+    const omp = new OmpHarness();
+    await omp.start();
+
+    omp.emit({
+      type: "extension_ui_request",
+      id: "unsupported-dialog",
+      method: "tree",
+      title: "Choose a path",
+    });
+
+    expect(omp.pendingPermissions()).toEqual([]);
+    expect(omp.runtime().canceledExtensionUiRequests).toEqual(["unsupported-dialog"]);
   });
 
   test("maps legacy select options without descriptions and preserves ordinary responses", async () => {

@@ -14,6 +14,11 @@ interface UiResponse {
 }
 type SendResponse = (id: string, response: UiResponse) => void;
 
+export type OmpQuestionUiHandling =
+  | { kind: "request"; request: AgentPermissionRequest }
+  | { kind: "handled" }
+  | { kind: "unsupported" };
+
 const OTHER = "Other (type your own)";
 const ANSWER_HEADER = "Response";
 
@@ -210,9 +215,10 @@ export class OmpQuestionUi {
     event: UiRequest,
     provider: AgentProvider,
     send: SendResponse,
-  ): AgentPermissionRequest | null {
-    if (this.consume(event, send)) return null;
-    return this.mapAsk(event, provider) ?? mapGenericQuestion(event, provider);
+  ): OmpQuestionUiHandling {
+    if (this.consume(event, send)) return { kind: "handled" };
+    const request = this.mapAsk(event, provider) ?? mapGenericQuestion(event, provider);
+    return request ? { kind: "request", request } : { kind: "unsupported" };
   }
 
   private mapAsk(event: UiRequest, provider: AgentProvider): AgentPermissionRequest | null {

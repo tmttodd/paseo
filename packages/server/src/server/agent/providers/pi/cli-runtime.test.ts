@@ -148,10 +148,13 @@ describe("PiCliRuntime", () => {
 
     const session = await runtime.startSession({
       cwd: "/workspace/project",
-      env: { HOME: "/fixture/pi-home" },
+      env: { HOME: "/fixture/pi-home", PI_TEST_SECRET: "test-secret" },
     });
     expect(session.environment).toBe(launches[0]?.env);
     expect(session.environment?.HOME).toBe("/fixture/pi-home");
+    expect(session.environment?.PI_TEST_SECRET).toBe("test-secret");
+    expect(JSON.stringify(session)).not.toContain("test-secret");
+    expect(Object.keys(session)).not.toContain("launchEnvironment");
 
     await expect(session.getState()).resolves.toMatchObject({
       sessionId: "pi-session-1",

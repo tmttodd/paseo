@@ -1,0 +1,483 @@
+{
+  "schemaVersion": 2,
+  "probe": {
+    "name": "paseo-omp-surface",
+    "version": "0.1.0"
+  },
+  "omp": {
+    "command": "omp",
+    "version": "19.4.0",
+    "platform": "darwin",
+    "arch": "arm64",
+    "binarySha256": "67b2cce774bd353c4d402a6ea1710ca3050603feeec60c2ac54ad453514bea62"
+  },
+  "cli": {
+    "helpSha256": "4e4b472c444323053d18a7c4e842d78a93b9ef6106689b681fa553171ad95082",
+    "flags": [
+      "add-dir",
+      "advisor",
+      "alias",
+      "allow-home",
+      "api-key",
+      "append-system-prompt",
+      "approval-mode",
+      "auto-approve",
+      "config",
+      "continue",
+      "cwd",
+      "detailed",
+      "export",
+      "extension",
+      "external-thinking",
+      "from-claude",
+      "from-codex",
+      "goal",
+      "hide-thinking",
+      "hook",
+      "max-cost",
+      "max-fps",
+      "max-time",
+      "mode",
+      "model",
+      "models",
+      "motion",
+      "no-context-files",
+      "no-extensions",
+      "no-judge",
+      "no-lsp",
+      "no-prewalk",
+      "no-pty",
+      "no-rules",
+      "no-session",
+      "no-skills",
+      "no-spotlight",
+      "no-title",
+      "no-tools",
+      "no-ui",
+      "offline",
+      "path--",
+      "plan",
+      "plan-yolo",
+      "plan-yolo-into",
+      "plugin-dir",
+      "prepaint",
+      "preset",
+      "prewalk",
+      "prewalk-into",
+      "print",
+      "print-thoughts",
+      "profile",
+      "project",
+      "provider",
+      "restore",
+      "resume",
+      "service-tier",
+      "session-dir",
+      "skills",
+      "slow",
+      "smol",
+      "spinner-interval",
+      "system-prompt",
+      "system-prompt-template",
+      "thinking",
+      "tools",
+      "view",
+      "wait-async",
+      "warn-cost"
+    ]
+  },
+  "handshake": {
+    "ready": {
+      "type": "ready",
+      "protocolVersion": 1,
+      "supportedProtocolVersions": [1, 2],
+      "maxFrameBytes": 1048576,
+      "maxReassembledFrameBytes": 67108864,
+      "supportsBashExcludeFromContext": true
+    },
+    "negotiatedProtocolVersion": 2,
+    "negotiationError": null
+  },
+  "commands": {
+    "get_state": {
+      "ok": true,
+      "speculative": false,
+      "dataShape": {
+        "type": "object",
+        "keys": [
+          "autoCompactionEnabled",
+          "configuredThinkingLevel",
+          "contextUsage",
+          "dumpTools",
+          "fastModeActive",
+          "fastModeEnabled",
+          "followUpMode",
+          "goal",
+          "hasPendingAsyncWork",
+          "interruptMode",
+          "isCompacting",
+          "isSettled",
+          "isStreaming",
+          "messageCount",
+          "model",
+          "queuedMessageCount",
+          "queuedMessages",
+          "sessionId",
+          "slowModeEnabled",
+          "slowModeSupported",
+          "steeringMode",
+          "systemPrompt",
+          "thinkingLevel",
+          "thinkingLevels",
+          "todoPhases",
+          "tokensPerSecond"
+        ],
+        "fields": {
+          "autoCompactionEnabled": {
+            "type": "boolean"
+          },
+          "configuredThinkingLevel": {
+            "type": "string"
+          },
+          "contextUsage": {
+            "type": "object"
+          },
+          "dumpTools": {
+            "type": "array"
+          },
+          "fastModeActive": {
+            "type": "boolean"
+          },
+          "fastModeEnabled": {
+            "type": "boolean"
+          },
+          "followUpMode": {
+            "type": "string"
+          },
+          "goal": "any",
+          "hasPendingAsyncWork": {
+            "type": "boolean"
+          },
+          "interruptMode": {
+            "type": "string"
+          },
+          "isCompacting": {
+            "type": "boolean"
+          },
+          "isSettled": {
+            "type": "boolean"
+          },
+          "isStreaming": {
+            "type": "boolean"
+          },
+          "messageCount": {
+            "type": "number"
+          },
+          "model": {
+            "type": "object"
+          },
+          "queuedMessageCount": {
+            "type": "number"
+          },
+          "queuedMessages": {
+            "type": "object"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "slowModeEnabled": {
+            "type": "boolean"
+          },
+          "slowModeSupported": {
+            "type": "boolean"
+          },
+          "steeringMode": {
+            "type": "string"
+          },
+          "systemPrompt": {
+            "type": "array"
+          },
+          "thinkingLevel": {
+            "type": "string"
+          },
+          "thinkingLevels": {
+            "type": "array"
+          },
+          "todoPhases": {
+            "type": "array"
+          },
+          "tokensPerSecond": "any"
+        }
+      }
+    },
+    "get_available_models": {
+      "ok": true,
+      "speculative": false,
+      "dataShape": {
+        "type": "object",
+        "keys": ["models"],
+        "fields": {
+          "models": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    "get_available_commands": {
+      "ok": true,
+      "speculative": false,
+      "dataShape": {
+        "type": "object",
+        "keys": ["commands"],
+        "fields": {
+          "commands": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    "get_session_stats": {
+      "ok": true,
+      "speculative": false,
+      "dataShape": {
+        "type": "object",
+        "keys": [
+          "assistantMessages",
+          "contextUsage",
+          "cost",
+          "premiumRequests",
+          "sessionId",
+          "tokens",
+          "toolCalls",
+          "toolResults",
+          "totalMessages",
+          "userMessages"
+        ],
+        "fields": {
+          "assistantMessages": {
+            "type": "number"
+          },
+          "contextUsage": {
+            "type": "object"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "premiumRequests": {
+            "type": "number"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "tokens": {
+            "type": "object"
+          },
+          "toolCalls": {
+            "type": "number"
+          },
+          "toolResults": {
+            "type": "number"
+          },
+          "totalMessages": {
+            "type": "number"
+          },
+          "userMessages": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "get_messages": {
+      "ok": true,
+      "speculative": false,
+      "dataShape": {
+        "type": "object",
+        "keys": ["messages"],
+        "fields": {
+          "messages": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    "get_branch_messages": {
+      "ok": true,
+      "speculative": false,
+      "dataShape": {
+        "type": "object",
+        "keys": ["messages"],
+        "fields": {
+          "messages": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    "set_auto_compaction": {
+      "ok": true,
+      "speculative": false,
+      "dataShape": "any"
+    },
+    "set_fast_mode": {
+      "ok": true,
+      "speculative": false,
+      "dataShape": {
+        "type": "object",
+        "keys": ["active", "enabled"],
+        "fields": {
+          "active": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "set_thinking_level": {
+      "ok": true,
+      "speculative": false,
+      "dataShape": "any"
+    },
+    "set_host_tools": {
+      "ok": true,
+      "speculative": false,
+      "dataShape": {
+        "type": "object",
+        "keys": ["toolNames"],
+        "fields": {
+          "toolNames": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    "set_subagent_subscription": {
+      "ok": true,
+      "speculative": false,
+      "dataShape": {
+        "type": "object",
+        "keys": ["level"],
+        "fields": {
+          "level": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "get_session_lease": {
+      "ok": true,
+      "speculative": true,
+      "dataShape": {
+        "type": "object",
+        "keys": ["held", "unknown"],
+        "fields": {
+          "held": {
+            "type": "array"
+          },
+          "unknown": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    "get_tree": {
+      "ok": true,
+      "speculative": true,
+      "dataShape": {
+        "type": "object",
+        "keys": ["leafId", "tree"],
+        "fields": {
+          "leafId": {
+            "type": "string"
+          },
+          "tree": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    "get_entries": {
+      "ok": true,
+      "speculative": true,
+      "dataShape": {
+        "type": "object",
+        "keys": ["entries", "leafId"],
+        "fields": {
+          "entries": {
+            "type": "array"
+          },
+          "leafId": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "get_model_picker": {
+      "ok": true,
+      "speculative": true,
+      "dataShape": {
+        "type": "object",
+        "keys": ["recent", "rows", "total"],
+        "fields": {
+          "recent": {
+            "type": "number"
+          },
+          "rows": {
+            "type": "array"
+          },
+          "total": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "get_available_thinking_levels": {
+      "ok": true,
+      "speculative": true,
+      "dataShape": {
+        "type": "object",
+        "keys": ["levels"],
+        "fields": {
+          "levels": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    "set_event_filter": {
+      "ok": true,
+      "speculative": true,
+      "dataShape": {
+        "type": "object",
+        "keys": ["events", "messageUpdates"],
+        "fields": {
+          "events": {
+            "type": "array"
+          },
+          "messageUpdates": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "observedEvents": [
+    "available_commands_update",
+    "extension_ui_request",
+    "notice",
+    "ready",
+    "response",
+    "thinking_level_changed"
+  ],
+  "decoderProblems": {
+    "count": 0,
+    "types": []
+  },
+  "models": {
+    "count": 11
+  },
+  "availableCommands": {
+    "count": 922
+  }
+}

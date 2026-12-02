@@ -160,7 +160,13 @@ async function runProviderModelsJson(provider: string): Promise<ProviderModel[]>
   const transientNeedles = ["transport closed", "timed out", "timeout", "socket", "econn"];
 
   async function attemptRun(attempt: number): Promise<ProviderModel[]> {
-    const result = await ctx.paseo(["provider", "models", provider, "--json"]);
+    // OpenCode refreshes its catalog through a provider deadline of up to
+    // 120s; the helper's 60s default kills the command before the daemon can
+    // settle, so give this provider room to return its real verdict.
+    const result = await ctx.paseo(
+      ["provider", "models", provider, "--json"],
+      provider === "opencode" ? { timeout: 180_000 } : undefined,
+    );
     if (result.exitCode === 0) {
       return JSON.parse(result.stdout.trim()) as ProviderModel[];
     }

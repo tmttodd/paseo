@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
 const script = path.resolve("scripts", "postinstall-patches.mjs");
-const bin = path.resolve("node_modules", ".bin");
 const packageName = "react-native-draggable-flatlist";
 const patchFile = `${packageName}+4.0.3.patch`;
 
@@ -40,7 +47,7 @@ function writePatch(root, from, to) {
   );
 }
 
-function install(root, PATH = `${bin}${path.delimiter}${process.env.PATH}`) {
+function install(root, PATH = process.env.PATH) {
   return spawnSync(process.execPath, [script], {
     cwd: root,
     encoding: "utf8",
@@ -88,7 +95,15 @@ test("a missing patch-package fails the install and leaves the package in place"
   const { root, packageDir } = createCheckout();
   try {
     writePatch(root, 1, 2);
-    const result = install(root, root);
+    const scriptsDir = path.join(root, "scripts");
+    mkdirSync(scriptsDir, { recursive: true });
+    const copy = path.join(scriptsDir, "postinstall-patches.mjs");
+    copyFileSync(script, copy);
+    const result = spawnSync(process.execPath, [copy], {
+      cwd: root,
+      encoding: "utf8",
+      env: { ...process.env, PATH: root },
+    });
 
     assert.equal(result.status, 1);
     assert.match(result.stderr, /failed to spawn/);

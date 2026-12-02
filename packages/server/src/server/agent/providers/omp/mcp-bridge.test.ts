@@ -274,6 +274,56 @@ describe("OMP MCP host tools", () => {
     }
   });
 
+  test("registers only exact preapproved MCP tools when a tool policy is set", async () => {
+    await mkdir("/tmp/paseo-omp-agent-test", { recursive: true });
+    const paseoTools: PaseoToolCatalog = {
+      tools: new Map([
+        [
+          "create_agent",
+          {
+            name: "create_agent",
+            description: "Create an agent",
+            handler: async () => ({ content: [] }),
+          },
+        ],
+      ]),
+      getTool: () => undefined,
+      executeTool: async () => ({ content: [] }),
+    };
+    const omp = new OmpHarness();
+    await omp.start(
+      {
+        mcpServers: { local: healthy },
+        toolPolicy: {
+          preapproved: [{ kind: "mcp", server: "local", tool: "echo_secret" }],
+        },
+      },
+      paseoTools,
+    );
+    try {
+      const registered = omp.registeredHostTools().at(-1) ?? [];
+      expect(registered.map((tool) => tool.name)).toEqual([
+        expect.stringMatching(/^mcp_local__echo_secret_/),
+      ]);
+      expect(registered.some((tool) => tool.name === "create_agent")).toBe(false);
+    } finally {
+      await omp.close();
+    }
+  });
+
+  test("rejects a preapproval that does not resolve to an MCP tool", async () => {
+    await mkdir("/tmp/paseo-omp-agent-test", { recursive: true });
+    const omp = new OmpHarness();
+    await expect(
+      omp.start({
+        mcpServers: { local: healthy },
+        toolPolicy: {
+          preapproved: [{ kind: "mcp", server: "local", tool: "missing" }],
+        },
+      }),
+    ).rejects.toThrow(/local\.missing/u);
+  });
+
   test("registers MCP tools after resume and crash relaunch", async () => {
     await mkdir("/tmp/paseo-omp-agent-test", { recursive: true });
     const omp = new OmpHarness();

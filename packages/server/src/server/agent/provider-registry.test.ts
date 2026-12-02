@@ -705,6 +705,32 @@ test("new provider extending acp uses GenericACPAgentClient", () => {
   ]);
 });
 
+test("OMP applies exact MCP grants and rejects wildcards", () => {
+  const registry = buildProviderRegistry(logger);
+  const config: AgentSessionConfig = {
+    provider: "omp",
+    cwd: "/tmp/omp-exact",
+    mcpServers: { hub: { type: "http", url: "http://127.0.0.1/execution" } },
+  };
+  const toolPolicy: ToolPolicy = {
+    preapproved: [
+      { kind: "mcp", server: "hub", tool: "finish_execution" },
+      { kind: "mcp", server: "hub", tool: "finish_execution" },
+    ],
+  };
+
+  expect(registry.omp.supportsExactMcpPreapproval).toBe(true);
+  expect(registry.omp.applyToolPolicy(config, toolPolicy)).toEqual({
+    ...config,
+    toolPolicy: { preapproved: [{ kind: "mcp", server: "hub", tool: "finish_execution" }] },
+  });
+  expect(() =>
+    registry.omp.applyToolPolicy(config, {
+      preapproved: [{ kind: "mcp", server: "hub", tool: "finish_*" }],
+    }),
+  ).toThrow(/exact, non-wildcard MCP tool grants/u);
+});
+
 test("Hub E2E ACP provider applies exact grants for its injected MCP server", () => {
   const registry = buildProviderRegistry(logger, {
     providerOverrides: {

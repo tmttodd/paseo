@@ -150,10 +150,37 @@ interface ProviderContract {
   applyToolPolicy?: (provider: string, toolPolicy: ToolPolicy) => ToolPolicy;
 }
 
+const OMP_PROVIDER_CONTRACT: ProviderContract = {
+  supportsExactMcpPreapproval: true,
+  applyToolPolicy: (provider, toolPolicy) => {
+    const exact = new Map<string, { kind: "mcp"; server: string; tool: string }>();
+    for (const grant of toolPolicy.preapproved) {
+      if (
+        grant.kind !== "mcp" ||
+        grant.server.trim().length === 0 ||
+        grant.tool.trim().length === 0 ||
+        /[*?]/u.test(grant.tool)
+      ) {
+        throw new ToolPolicyUnsupportedError(
+          provider,
+          `Provider '${provider}' accepts only exact, non-wildcard MCP tool grants`,
+        );
+      }
+      exact.set(`${grant.server}\0${grant.tool}`, {
+        kind: "mcp",
+        server: grant.server,
+        tool: grant.tool,
+      });
+    }
+    return { preapproved: [...exact.values()] };
+  },
+};
+
 const PROVIDER_CONTRACTS: Record<string, ProviderContract> = {
   claude: { supportsExactMcpPreapproval: true },
   codex: { supportsExactMcpPreapproval: true },
   opencode: { supportsExactMcpPreapproval: true },
+  omp: OMP_PROVIDER_CONTRACT,
 };
 
 const UNSUPPORTED_PROVIDER_CONTRACT: ProviderContract = {

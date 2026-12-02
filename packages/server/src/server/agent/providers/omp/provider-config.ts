@@ -115,17 +115,41 @@ export function resolveOmpDiagnosticPaths(
   };
 }
 
-export function formatOmpVersionSupport(versionOutput: string): string {
+export type OmpVersion = [major: number, minor: number, patch: number];
+
+export function parseOmpVersion(versionOutput: string): OmpVersion | null {
   const match = versionOutput.match(/(\d+)\.(\d+)\.(\d+)\b/);
-  if (!match) return `unknown (minimum ${MIN_SUPPORTED_OMP_VERSION})`;
-  const installed = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const minimum = MIN_SUPPORTED_OMP_VERSION.split(".").map(Number);
-  const supported =
-    installed[0]! > minimum[0]! ||
+  if (!match) return null;
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+export function isSupportedOmpVersion(versionOutput: string): boolean {
+  const installed = parseOmpVersion(versionOutput);
+  if (!installed) return false;
+  const minimum = MIN_SUPPORTED_OMP_VERSION.split(".").map(Number) as OmpVersion;
+  return (
+    installed[0] > minimum[0] ||
     (installed[0] === minimum[0] &&
-      (installed[1]! > minimum[1]! ||
-        (installed[1] === minimum[1]! && installed[2]! >= minimum[2]!)));
-  return `${match[1]}.${match[2]}.${match[3]} (${supported ? "supported" : "unsupported"}; minimum ${MIN_SUPPORTED_OMP_VERSION})`;
+      (installed[1] > minimum[1] || (installed[1] === minimum[1] && installed[2] >= minimum[2])))
+  );
+}
+
+export function assertSupportedOmpVersion(versionOutput: string): void {
+  const installed = parseOmpVersion(versionOutput);
+  if (!installed) {
+    throw new Error(`Could not determine OMP version; minimum ${MIN_SUPPORTED_OMP_VERSION}`);
+  }
+  if (!isSupportedOmpVersion(versionOutput)) {
+    throw new Error(
+      `OMP ${installed.join(".")} is unsupported; upgrade to ${MIN_SUPPORTED_OMP_VERSION} or newer.`,
+    );
+  }
+}
+
+export function formatOmpVersionSupport(versionOutput: string): string {
+  const installed = parseOmpVersion(versionOutput);
+  if (!installed) return `unknown (minimum ${MIN_SUPPORTED_OMP_VERSION})`;
+  return `${installed.join(".")} (${isSupportedOmpVersion(versionOutput) ? "supported" : "unsupported"}; minimum ${MIN_SUPPORTED_OMP_VERSION})`;
 }
 
 export function resolveOmpProviderOptions(providerOptions: unknown): {
