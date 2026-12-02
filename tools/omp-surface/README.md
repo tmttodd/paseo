@@ -33,8 +33,8 @@ different schema versions rather than misreading an old baseline.
 node tools/omp-surface/probe.mjs
 node tools/omp-surface/provider-seams.mjs
 node tools/omp-surface/diff.mjs \
-  tools/omp-surface/surface/surface-19.3.0.json \
-  tools/omp-surface/surface/surface-19.4.0.json
+  tools/omp-surface/surface/surface-19.4.0.json \
+  tools/omp-surface/surface/surface-19.4.1.json
 ```
 
 `probe.mjs` writes `tools/omp-surface/surface/surface-<version>.json` by
@@ -106,13 +106,12 @@ tools/omp-surface/test/live.test.mjs` proves the probe itself works against
 
 The first run against OMP 19.4.0 recorded these for Phase 2:
 
-- `set_thinking_level` makes OMP emit `thinking_level_changed`, but that event
-  is absent from `provider-seams.json` and `OmpRuntimeEventSchema`. Paseo calls
-  the command, so it receives an event its runtime schema does not model; it is
-  a candidate for tolerant event dispatch.
-- `get_entries` entries carry `runtime: { version: "19.4.0" }` in-band. That is
-  a version source for the Phase 2 provider-version gate, without scraping
-  `--version`.
+- `set_thinking_level` makes OMP emit `thinking_level_changed`. The provider now
+  models that event, updates its thinking state, and publishes
+  `thinking_option_changed`; the event is present in `provider-seams.json`.
+- `get_entries` entries carry `runtime: { version: "19.4.0" }` in-band. The
+  provider version gate instead probes `omp --version` before spawning, so the
+  in-band version is not needed for that check.
 - `get_session_lease`, `get_tree`, `get_entries`, `get_model_picker`,
   `get_available_thinking_levels`, and `set_event_filter` all answered on
   19.4.0. Paseo does not use them yet; the snapshot records their shapes.

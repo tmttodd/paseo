@@ -499,6 +499,9 @@ const OmpSubagentEventSchema = z
 
 export const OmpRuntimeEventSchema = z.discriminatedUnion("type", [
   ...OmpAgentSessionEventSchema.options,
+  z
+    .object({ type: z.literal("thinking_level_changed"), level: OmpThinkingLevelSchema })
+    .passthrough(),
   OmpExtensionUiRequestSchema,
   z.object({ type: z.literal("command_output"), text: z.string().optional() }).passthrough(),
   z

@@ -34,6 +34,7 @@ jobs:
       quality: ${{ steps.filter.outputs.quality }}
       hub: ${{ steps.filter.outputs.hub }}
       server: ${{ steps.filter.outputs.server }}
+      omp: ${{ steps.filter.outputs.omp }}
       desktop: ${{ steps.filter.outputs.desktop }}
       app: ${{ steps.filter.outputs.app }}
       sdk: ${{ steps.filter.outputs.sdk }}
@@ -305,6 +306,31 @@ jobs:
             src/server/workspace-git-service.observation.test.ts \
             src/server/workspace-git-service.observation.integration.test.ts \
             --bail=1
+
+  omp-surface:
+    name: omp-surface
+    needs: changes
+    if: ${{ !cancelled() && (needs.changes.outputs.full != 'false' || needs.changes.outputs.omp != 'false') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install OMP 19.4.1
+        run: bun add --global @oh-my-pi/pi-coding-agent@19.4.1
+
+      - name: Verify OMP
+        run: omp --version
+
+      - name: Run OMP surface tests
+        run: node --test tools/omp-surface/test
+
+      - name: Probe installed OMP against the baseline
+        run: node tools/omp-surface/check.mjs --omp "$(command -v omp)"
 
   desktop-tests-ubuntu:
     name: desktop-tests (ubuntu-latest)

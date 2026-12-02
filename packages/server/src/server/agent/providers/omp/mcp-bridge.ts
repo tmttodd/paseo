@@ -80,6 +80,32 @@ export class OmpMcpBridge {
     );
   }
 
+  restrictTo(grants: readonly OmpBridgedToolIdentity[]): {
+    missing: OmpBridgedToolIdentity[];
+  } {
+    const wanted = new Map<string, OmpBridgedToolIdentity>(
+      grants.map((grant) => [`${grant.server}\0${grant.tool}`, grant]),
+    );
+    const found = new Set<string>();
+    for (const [name, entry] of this.tools) {
+      const key = `${entry.server}\0${entry.tool}`;
+      if (!wanted.has(key)) {
+        this.tools.delete(name);
+        continue;
+      }
+      found.add(key);
+    }
+    const keptNames = new Set(this.tools.keys());
+    this.definitions.splice(
+      0,
+      this.definitions.length,
+      ...this.definitions.filter((definition) => keptNames.has(definition.name)),
+    );
+    return {
+      missing: [...wanted.entries()].filter(([key]) => !found.has(key)).map(([, grant]) => grant),
+    };
+  }
+
   async execute(
     name: string,
     args: Record<string, unknown>,

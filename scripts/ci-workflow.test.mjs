@@ -25,6 +25,7 @@ const gatedCiJobs = new Map([
     "server-tests-macos",
     { name: "server-tests (macos-latest, file observation)", contract: "server" },
   ],
+  ["omp-surface", { name: "omp-surface", contract: "omp" }],
   ["desktop-tests-ubuntu", { name: "desktop-tests (ubuntu-latest)", contract: "desktop" }],
   ["desktop-tests-windows", { name: "desktop-tests (windows-latest)", contract: "desktop" }],
   ["app-tests", { name: "app-tests", contract: "app" }],
@@ -188,6 +189,7 @@ test("PR routing declares stable behavior ownership", () => {
     quality: ["**/*.{cjs,js,json,jsx,mjs,ts,tsx}", "packages/expo-two-way-audio/**"],
     hub: ["packages/cli/src/commands/hub/**", "packages/server/src/server/hub/**"],
     server: ["plugins/**", "packages/server/**", "packages/app/e2e/support/fixtures/recording.*"],
+    omp: ["tools/omp-surface/**", "packages/server/src/server/agent/providers/omp/**"],
     desktop: [
       "packages/desktop/**",
       "packages/app/src/desktop/**",
@@ -362,7 +364,7 @@ test("stable iOS releases upload once and distribute to external testers before 
 test("eight Playwright shards share two-worker coverage", () => {
   const source = readFileSync(ciWorkflowPath, "utf8");
   const jobs = jobBlocks(source);
-  assert.equal(jobs.size, 21);
+  assert.equal(jobs.size, 22);
   for (let shard = 1; shard <= 8; shard++) {
     const job = jobs.get(`playwright-${shard}`).join("\n");
     assert.match(job, new RegExp(`PLAYWRIGHT_SHARD: "${shard}/8"`));

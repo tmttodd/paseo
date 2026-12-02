@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { scanProviderTexts } from "../provider-seams.mjs";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { readProviderFiles, scanProviderTexts } from "../provider-seams.mjs";
+
+const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 
 const COMMANDS_CONST = `const DEFAULT_COMMANDS_RPC_NAME = "get_available_commands";`;
 const fixture = {
@@ -9,9 +13,12 @@ export const OmpAgentSessionEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("agent_start") }),
   z.object({ type: z.literal("model_changed") }),
 ]);
+const OmpNestedEventSchema = z.object({ type: z.literal("nested_event") });
+const OmpLeakedEventSchema = z.object({ type: z.literal("leaked_event") });
 export const OmpRuntimeEventSchema = z.discriminatedUnion("type", [
   ...OmpAgentSessionEventSchema.options,
   OmpExtensionUiRequestSchema,
+  OmpNestedEventSchema,
   z.object({ type: z.literal("command_output") }),
   OmpRpcHostToolCallRequestSchema,
 ]);
@@ -34,6 +41,13 @@ const OMP_CORE_CAPABILITIES = {
   supportsStreaming: true,
   supportsRewindFiles: false,
 };
+function withOmpCapabilities() {
+  return {
+    ...OMP_CORE_CAPABILITIES,
+    supportsMcpServers: true,
+    supportsNativePaseoTools: true,
+  };
+}
 switch (event.type) {
   case "agent_start":
     break;
@@ -71,7 +85,9 @@ test("scanner derives commands, events, flags, and capabilities from source", ()
     "extension_ui_request",
     "host_tool_call",
     "model_changed",
+    "nested_event",
   ]);
+  assert.equal(seam.events.includes("leaked_event"), false);
   assert.deepEqual(seam.cliFlags, [
     "--approval-mode",
     "--mode",
@@ -80,6 +96,8 @@ test("scanner derives commands, events, flags, and capabilities from source", ()
     "--thinking",
   ]);
   assert.deepEqual(seam.capabilities, {
+    supportsMcpServers: true,
+    supportsNativePaseoTools: true,
     supportsRewindFiles: false,
     supportsStreaming: true,
   });
@@ -103,4 +121,18 @@ test("scanner includes a call-site command even when the schema lags", () => {
   });
   assert.equal(seam.commands.get_session_lease.schema, false);
   assert.deepEqual(seam.commands.get_session_lease.invokedBy, ["cli-runtime.ts"]);
+});
+
+test("committed seam manifest matches the provider source", () => {
+  const manifest = JSON.parse(
+    readFileSync(new URL("../provider-seams.json", import.meta.url), "utf8"),
+  );
+  const live = scanProviderTexts(readProviderFiles(ROOT));
+
+  assert.equal(manifest.sourceSha256, live.sourceSha256);
+  assert.deepEqual(manifest.commands, live.commands);
+  assert.deepEqual(manifest.events, live.events);
+  assert.deepEqual(manifest.switchCases, live.switchCases);
+  assert.deepEqual(manifest.cliFlags, live.cliFlags);
+  assert.deepEqual(manifest.capabilities, live.capabilities);
 });

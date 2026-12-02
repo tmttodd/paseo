@@ -38,6 +38,10 @@ server:
   - "packages/server/**"
   - "packages/app/e2e/support/fixtures/recording.*"
 
+omp:
+  - "tools/omp-surface/**"
+  - "packages/server/src/server/agent/providers/omp/**"
+
 desktop:
   - "packages/desktop/**"
   - "packages/app/src/desktop/**"

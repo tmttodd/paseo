@@ -1,9 +1,11 @@
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { EventEmitter } from "node:events";
+import { readFile, stat } from "node:fs/promises";
 import { PassThrough } from "node:stream";
 import pino from "pino";
 import { describe, expect, test, vi } from "vitest";
 
+import type { ProviderRuntimeSettings } from "../../provider-launch-config.js";
 import { OmpCliRuntime } from "./cli-runtime.js";
 import type { OmpRuntimeLaunch } from "./runtime.js";
 
@@ -52,13 +54,19 @@ function createOmpChild(options?: {
 function createRuntime(
   child: OmpChild,
   launches: OmpRuntimeLaunch[] = [],
-  options?: { requestTimeoutMs?: number },
+  options?: {
+    requestTimeoutMs?: number;
+    runtimeSettings?: ProviderRuntimeSettings;
+    versionProbe?: (command: [string, ...string[]], env: NodeJS.ProcessEnv) => Promise<string>;
+  },
 ): OmpCliRuntime {
   return new OmpCliRuntime({
     logger: pino({ level: "silent" }),
     command: ["omp"],
     commandsRpcName: "get_available_commands",
     requestTimeoutMs: options?.requestTimeoutMs,
+    runtimeSettings: options?.runtimeSettings,
+    versionProbe: options?.versionProbe ?? (async () => "omp/19.4.0"),
     spawnProcess: (launch) => {
       launches.push(launch);
       return child;
@@ -121,6 +129,56 @@ function withoutRequestId(command: Record<string, unknown>): Record<string, unkn
 }
 
 describe("OMP CLI runtime", () => {
+  test("rejects an unsupported OMP version before spawning a session", async () => {
+    let spawns = 0;
+    const runtime = new OmpCliRuntime({
+      logger: pino({ level: "silent" }),
+      command: ["omp"],
+      commandsRpcName: "get_available_commands",
+      versionProbe: async () => "omp/16.3.8",
+      spawnProcess: () => {
+        spawns += 1;
+        return createOmpChild();
+      },
+    });
+
+    await expect(runtime.startSession({ cwd: "/workspace/project" })).rejects.toThrow(
+      "OMP 16.3.8 is unsupported; upgrade to 16.3.9 or newer.",
+    );
+    expect(spawns).toBe(0);
+  });
+
+  test("redacts the launch environment when the session is serialized for diagnostics", async () => {
+    const child = createOmpChild();
+    const session = await createRuntime(child).startSession({
+      cwd: "/workspace/project",
+      env: { HINDSIGHT_API_TOKEN: "test-secret" },
+    });
+
+    expect(session.environment.HINDSIGHT_API_TOKEN).toBe("test-secret");
+    expect(JSON.stringify(session)).not.toContain("test-secret");
+    await session.close();
+  });
+
+  test("writes a deny overlay for disallowed tools and removes it on close", async () => {
+    const child = createOmpChild();
+    const launches: OmpRuntimeLaunch[] = [];
+    const session = await createRuntime(child, launches, {
+      runtimeSettings: { disallowedTools: ["bash", "edit"] },
+    }).startSession({ cwd: "/workspace/project" });
+
+    const configIndex = launches[0]?.argv.indexOf("--config") ?? -1;
+    expect(configIndex).toBeGreaterThanOrEqual(0);
+    const configPath = launches[0]?.argv[configIndex + 1];
+    expect(configPath).toBeTruthy();
+    await expect(readFile(configPath!, "utf8")).resolves.toBe(
+      'tools:\n  approval:\n    "bash": deny\n    "edit": deny\n',
+    );
+
+    await session.close();
+    await expect(stat(configPath!)).rejects.toThrow();
+  });
+
   test("steer waits for OMP's response and surfaces rejection", async () => {
     const child = createOmpChild();
     let pending: Record<string, unknown> | null = null;
@@ -243,8 +301,9 @@ describe("OMP CLI runtime", () => {
 
     child.stdout.write(`${JSON.stringify({ type: "future_control", enabled: true })}\n`);
     child.stdout.write(`${JSON.stringify({ type: "notice", level: "info", message: "ready" })}\n`);
+    child.stdout.write(`${JSON.stringify({ type: "thinking_level_changed", level: "max" })}\n`);
 
-    expect(eventTypes).toEqual(["notice"]);
+    expect(eventTypes).toEqual(["notice", "thinking_level_changed"]);
   });
 
   test("emits agent_end for a run that contains an OMP developer message", async () => {
@@ -533,6 +592,7 @@ describe("OMP CLI runtime", () => {
   test("rejects startup when OMP exits before advertising readiness", async () => {
     const child = createOmpChild({ emitReady: false });
     const startup = createRuntime(child).startSession({ cwd: "/workspace/project" });
+    await vi.waitFor(() => expect(child.listenerCount("exit")).toBeGreaterThan(0));
 
     child.stderr.write("startup exploded");
     child.emit("exit", 7, null);

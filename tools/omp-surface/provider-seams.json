@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generatedBy": "tools/omp-surface/provider-seams.mjs",
   "sourceDir": "packages/server/src/server/agent/providers/omp",
-  "sourceSha256": "025f0e0814067973ba0d080dd4352bb156d1c79e549359c14cbf4a500f408798",
+  "sourceSha256": "d5c061dee3e8ebb74534fc3f9355d4750f6e2c5e3384ebc6c7913ef7242e0521",
   "files": [
     "advisor-message.ts",
     "agent.ts",
@@ -140,8 +140,10 @@
     "prompt_result",
     "retry_fallback_applied",
     "retry_fallback_succeeded",
+    "subagent_event",
     "subagent_lifecycle",
     "subagent_progress",
+    "thinking_level_changed",
     "todo_reminder",
     "tool_execution_end",
     "tool_execution_start",
@@ -172,6 +174,7 @@
   "cliFlags": [
     "--append-system-prompt",
     "--approval-mode",
+    "--config",
     "--mode",
     "--model",
     "--no-session",
@@ -192,6 +195,7 @@
     "supportsToolInvocations": true,
     "supportsRewindConversation": true,
     "supportsRewindFiles": false,
-    "supportsRewindBoth": false
+    "supportsRewindBoth": false,
+    "supportsNativePaseoTools": true
   }
 }

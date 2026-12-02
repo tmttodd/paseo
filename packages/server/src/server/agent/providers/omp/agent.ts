@@ -68,7 +68,11 @@ import {
   OMP_MODES,
   type OmpRuntimeOptions,
 } from "./provider-config.js";
-export { formatOmpVersionSupport, resolveOmpDiagnosticPaths } from "./provider-config.js";
+export {
+  assertSupportedOmpVersion,
+  formatOmpVersionSupport,
+  resolveOmpDiagnosticPaths,
+} from "./provider-config.js";
 import { OmpSubagentCardTracker, type OmpSubagentCardScheduler } from "./subagent-card-tracker.js";
 import { ompSkillPromptUserText, shouldDisplayOmpCustomMessage } from "./custom-message.js";
 import { getUserMessageText } from "./message-history.js";
@@ -113,6 +117,15 @@ import {
 import { DEFAULT_OMP_THINKING_LEVEL, mapOmpModel } from "./map-omp-model.js";
 
 const OMP_PROVIDER = "omp";
+const OMP_ONE_WAY_EXTENSION_UI_METHODS: Record<string, true> = {
+  notify: true,
+  open_url: true,
+  setStatus: true,
+  setWidget: true,
+  setTitle: true,
+  setEditorComponent: true,
+  set_editor_text: true,
+};
 const OMP_CORE_CAPABILITIES: AgentCapabilityFlags = {
   supportsStreaming: true,
   supportsSessionPersistence: true,
@@ -1597,12 +1610,21 @@ export class OmpAgentSession implements AgentSession {
       return;
     }
 
-    const request =
-      mapOmpRpcUiPermissionRequest(event, { provider: this.provider }) ??
-      this.questionUi.handleRequest(event, this.provider, (id, response) =>
-        this.runtimeSession.respondToExtensionUiRequest(id, response),
-      );
+    if (OMP_ONE_WAY_EXTENSION_UI_METHODS[event.method] === true) {
+      return;
+    }
+
+    const toolRequest = mapOmpRpcUiPermissionRequest(event, { provider: this.provider });
+    const handling = toolRequest
+      ? null
+      : this.questionUi.handleRequest(event, this.provider, (id, response) =>
+          this.runtimeSession.respondToExtensionUiRequest(id, response),
+        );
+    const request = toolRequest ?? (handling?.kind === "request" ? handling.request : undefined);
     if (!request) {
+      if (handling?.kind === "unsupported") {
+        this.runtimeSession.cancelExtensionUiRequest(event.id);
+      }
       return;
     }
 
@@ -1652,6 +1674,17 @@ export class OmpAgentSession implements AgentSession {
   }
 
   private handleExtraRuntimeEvent(event: OmpRuntimeEvent): boolean {
+    if (event.type === "thinking_level_changed") {
+      this.state = { ...this.state, thinkingLevel: event.level };
+      this.config.thinkingOptionId = event.level;
+      this.lastKnownThinkingOptionId = event.level;
+      this.emit({
+        type: "thinking_option_changed",
+        provider: this.provider,
+        thinkingOptionId: event.level,
+      });
+      return true;
+    }
     if (event.type === "model_changed") {
       void this.refreshState()
         .then(() =>
@@ -2275,15 +2308,39 @@ export class OmpAgentClient implements AgentClient {
     config: AgentSessionConfig,
     launchEnv?: NodeJS.ProcessEnv,
   ): Promise<OmpHostToolRouter | undefined> {
-    if (!catalog && !config.mcpServers) {
+    const preapproved = config.toolPolicy?.preapproved;
+    const mcpServers = preapproved
+      ? Object.fromEntries(
+          Object.entries(config.mcpServers ?? {}).filter(([server]) =>
+            preapproved.some((grant) => grant.server === server),
+          ),
+        )
+      : config.mcpServers;
+    if (!catalog && !mcpServers) {
       return;
     }
-    const bridge = await OmpMcpBridge.connect(config.mcpServers, config.cwd, this.logger, {
+    const bridge = await OmpMcpBridge.connect(mcpServers, config.cwd, this.logger, {
       ...process.env,
       ...this.runtimeSettings?.env,
       ...launchEnv,
     });
-    const router = new OmpHostToolRouter({ runtimeSession, catalog, bridge, logger: this.logger });
+    if (preapproved) {
+      const { missing } = bridge.restrictTo(preapproved);
+      if (missing.length > 0) {
+        await bridge.close();
+        throw new Error(
+          `OMP toolPolicy preapproval${missing.length === 1 ? "" : "s"} did not resolve to an MCP tool: ${missing
+            .map((grant) => `${grant.server}.${grant.tool}`)
+            .join(", ")}`,
+        );
+      }
+    }
+    const router = new OmpHostToolRouter({
+      runtimeSession,
+      catalog: preapproved ? undefined : catalog,
+      bridge,
+      logger: this.logger,
+    });
     try {
       await router.register();
       return router;

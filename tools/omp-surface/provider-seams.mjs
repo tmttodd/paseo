@@ -39,11 +39,13 @@ function section(text, startMarker, endMarker) {
 }
 
 function schemaBlock(text, name) {
-  const marker = `export const ${name}`;
-  const start = text.indexOf(marker);
-  if (start < 0) return "";
-  const end = text.indexOf("\nexport const ", start + marker.length);
-  return text.slice(start, end < 0 ? undefined : end);
+  const marker = new RegExp(`^(?:export\\s+)?const\\s+${name}\\b`, "m");
+  const match = marker.exec(text);
+  if (!match) return "";
+  const start = match.index;
+  const rest = text.slice(start + match[0].length);
+  const next = /^(?:export\s+)?(?:const|let|var|function|class|interface|type)\s+/m.exec(rest);
+  return text.slice(start, next ? start + match[0].length + next.index : undefined);
 }
 
 function literals(text) {
@@ -52,6 +54,19 @@ function literals(text) {
 
 function sorted(values) {
   return [...new Set(values)].sort();
+}
+
+function scanCapabilities(agentText) {
+  const capabilities = {};
+  for (const block of [
+    section(agentText, "const OMP_CORE_CAPABILITIES", "};"),
+    section(agentText, "function withOmpCapabilities", "\n}"),
+  ]) {
+    for (const match of block.matchAll(/^\s*([a-zA-Z][a-zA-Z0-9]*):\s*(true|false),/gm)) {
+      capabilities[match[1]] = match[2] === "true";
+    }
+  }
+  return capabilities;
 }
 
 /**
@@ -78,8 +93,6 @@ export function scanProviderTexts(fileMap) {
       (match) => match[1],
     ),
   );
-  eventRefs.add("OmpExtensionUiRequestSchema");
-  eventRefs.add("OmpAgentSessionEventSchema");
   const events = new Set();
   for (const ref of eventRefs) {
     for (const value of literals(schemaBlock(rpc, ref))) events.add(value);
@@ -138,11 +151,7 @@ export function scanProviderTexts(fileMap) {
     for (const match of text.matchAll(/["'](--[a-z0-9][a-z0-9-]*)["']/g)) cliFlags.add(match[1]);
   }
 
-  const capabilityBlock = section(fileMap["agent.ts"] ?? "", "const OMP_CORE_CAPABILITIES", "};");
-  const capabilities = {};
-  for (const match of capabilityBlock.matchAll(/^\s*([a-zA-Z][a-zA-Z0-9]*):\s*(true|false),/gm)) {
-    capabilities[match[1]] = match[2] === "true";
-  }
+  const capabilities = scanCapabilities(fileMap["agent.ts"] ?? "");
 
   const switchCases = new Set();
   for (const file of ["agent.ts", "event-mapper.ts"]) {
