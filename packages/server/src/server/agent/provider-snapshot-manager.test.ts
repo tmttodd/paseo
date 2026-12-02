@@ -398,7 +398,7 @@ describe("ProviderSnapshotManager public surface", () => {
       expect(capability.get("claude")).toBe(true);
       expect(capability.get("codex")).toBe(true);
       expect(capability.get("opencode")).toBe(true);
-      expect(capability.get("omp")).toBe(false);
+      expect(capability.get("omp")).toBe(true);
       expect(capability.get("copilot")).toBe(false);
       // A provider that extends a capable one inherits the contract.
       expect(capability.get("zai-claude")).toBe(true);
