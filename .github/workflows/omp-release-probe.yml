@@ -16,6 +16,12 @@ on:
 permissions:
   contents: read
 
+# One probe per requested version at a time; a repeated dispatch waits rather
+# than racing a second snapshot write.
+concurrency:
+  group: omp-release-probe-${{ inputs.version }}
+  cancel-in-progress: false
+
 jobs:
   probe:
     name: OMP release contract probe
